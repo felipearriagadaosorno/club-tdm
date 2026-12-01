@@ -169,6 +169,7 @@ function vInicio(){
     h+='<div class="stats"><div class="stat"><b>'+d.socios+'</b><span>Socios</span></div><div class="stat"><b>'+d.seleccion+'</b><span>Selección</span></div>';
     h+= d.user ? '<div class="stat"><b>'+d.miAsistencia.mes+'</b><span>Mis asistencias este mes</span></div>' : '<div class="stat"><b>'+d.horario.length+'</b><span>Días de entreno</span></div>';
     h+='</div>';
+    h+=datoDelDia();
     if(d.avisos.length){ h+='<div class="card"><h2>📢 Avisos</h2>'; d.avisos.forEach(function(a){ h+='<div class="aviso"><b>'+esc(a.titulo)+'</b><span class="muted">'+esc(a.texto||'')+(a.fecha?' · '+fmtFecha(a.fecha):'')+'</span></div>'; }); h+='</div>'; }
     h+='<div class="card"><h2>🗓️ Horario de entrenamiento</h2><ul class="list horario">';
     d.horario.forEach(function(x){ h+='<li><span class="dia">'+esc(x.dia)+'</span><span class="grow">'+esc(x.inicio)+' – '+esc(x.fin)+'<br><span class="muted">'+esc([x.lugar,x.nivel,x.encargado].filter(Boolean).join(' · '))+'</span></span></li>'; });
@@ -469,6 +470,55 @@ function dPase(){ dLoading();
       api('apiDirRegistrarPase',K,S.pin,{cantidad:cant,nombres:document.getElementById('pNom').value,medio:document.getElementById('pMedio').value,valor:document.getElementById('pVal').value,fecha:document.getElementById('pFecha').value})
         .then(function(x){ toast(x.msg); dPase(); }).catch(function(e){ toast(e); b.disabled=false; }); };
   }).catch(dErr); }
+
+/* ---------- DATO DEL DÍA (v6) ---------- */
+var DATOS_TDM=[
+['🎯','Técnica','Después de cada golpe vuelve a la posición de espera: pies separados al ancho de hombros, rodillas flexionadas y paleta al frente.'],
+['📏','Reglamento','La mesa mide 2,74 m de largo, 1,525 m de ancho y está a 76 cm del suelo. La red tiene 15,25 cm de alto.'],
+['🧠','Táctica','Si tu rival domina el revés, juega más a su derecha… o a su codo: el punto de cambio entre derecha y revés es el más difícil de defender.'],
+['🏓','Curiosidad','La pelota oficial mide 40 mm y pesa 2,7 g. Desde 2014 es de plástico; antes era de celuloide.'],
+['💪','Físico','El tenis de mesa es explosivo: trabaja desplazamientos laterales cortos y rápidos, no solo golpes.'],
+['📜','Reglamento','En el saque, la pelota debe lanzarse casi vertical desde la palma abierta y subir al menos 16 cm antes de golpearla.'],
+['🎯','Técnica','En el topspin, el movimiento va de abajo hacia arriba y hacia adelante. Roza la pelota, no la golpees de frente.'],
+['🧘','Mental','Entre punto y punto, date un respiro: mira tu paleta, respira y piensa solo en el próximo punto, no en el anterior.'],
+['🔁','Reglamento','Los sets se juegan a 11 puntos. El saque cambia cada 2 puntos y, desde el 10-10, cambia en cada punto hasta que alguien saque 2 de ventaja.'],
+['🧠','Táctica','Varía tus saques: cortos y largos, con efecto y sin efecto. Un mismo saque repetido le da ritmo al rival.'],
+['🏛️','Curiosidad','El tenis de mesa nació en Inglaterra a fines del siglo XIX como juego de salón después de la cena.'],
+['🥇','Curiosidad','El tenis de mesa es deporte olímpico desde Seúl 1988.'],
+['🎯','Técnica','No juegues solo con el brazo: la potencia viene de girar la cintura y transferir el peso de una pierna a la otra.'],
+['📜','Reglamento','Si la pelota toca el borde superior de la mesa, el punto es válido. Si toca el costado, no.'],
+['🙌','Reglamento','Apoyar la mano libre sobre la mesa mientras la pelota está en juego es punto para el rival.'],
+['🔄','Reglamento','Si en el saque la pelota toca la red y luego cae bien en el campo rival, se repite el saque ("let").'],
+['🧠','Táctica','Contra jugadores defensivos, la paciencia gana: prepara el punto con 2 o 3 pelotas antes de atacar.'],
+['💧','Físico','Hidrátate antes, durante y después del entrenamiento. Incluso una deshidratación leve afecta los reflejos.'],
+['🎯','Técnica','Mira la paleta del rival al momento del contacto: ahí descubres qué efecto trae la pelota.'],
+['🤝','Reglamento','En dobles se saca en diagonal, desde la mitad derecha a la mitad derecha, y los compañeros golpean alternadamente.'],
+['🏓','Curiosidad','Las gomas de la paleta deben ser de colores distintos: una negra y la otra de un color brillante (rojo, azul, verde, rosado o violeta).'],
+['🔥','Calentamiento','Antes de jugar fuerte, calienta 10 minutos: movilidad de hombros, muñecas, tobillos y peloteo suave.'],
+['🧠','Táctica','Después de tu saque, piensa ya en el tercer golpe: el saque prepara tu ataque.'],
+['🎯','Técnica','Para devolver un saque con mucho corte (backspin), abre un poco la paleta y acompaña la pelota hacia adelante.'],
+['🧘','Mental','Ponte una meta pequeña por entrenamiento: por ejemplo, 20 revés seguidos sin fallar.'],
+['🏓','Curiosidad','El nombre "ping-pong" viene del sonido de la pelota en la mesa y en la paleta.'],
+['🦵','Técnica','Juega con las rodillas flexionadas y el peso en la parte delantera del pie: te mueves más rápido.'],
+['🧹','Cuidado','Limpia tus gomas con agua o limpiador después de jugar: el polvo les quita agarre y efecto.'],
+['🧠','Táctica','Los puntos largos cansan: si vas ganando, mantén el ritmo; si vas perdiendo, cambia algo (velocidad, efecto o dirección).'],
+['🎯','Técnica','El bloqueo no necesita fuerza: paleta firme, ángulo correcto y deja que la velocidad del rival haga el trabajo.'],
+['🤝','Club','Juega con distintos compañeros: cada estilo de juego te enseña algo nuevo.'],
+['📜','Reglamento','Durante el saque, la pelota debe estar siempre a la vista del rival: no se puede esconder con el cuerpo ni con el brazo libre.'],
+['💪','Físico','Fortalece las piernas (sentadillas, zancadas): en el tenis de mesa casi todo empieza en los pies.'],
+['🧠','Táctica','Juega a los extremos de la mesa y al cuerpo del rival: el centro es la zona más fácil de devolver.'],
+['🎯','Técnica','El empuje (push) debe ser bajo y corto: si la pelota sube, le das la oportunidad de atacar al rival.'],
+['🧘','Mental','Celebra los buenos puntos (también los del rival): jugar con buena actitud mejora tu concentración.'],
+['📅','Club','La constancia vale más que la intensidad: entrenar 2 o 3 veces por semana te hace mejorar más que una sesión larga al mes.'],
+['🏓','Curiosidad','En el alto nivel, los mejores jugadores imprimen a la pelota miles de revoluciones por minuto con el topspin.'],
+['🎯','Técnica','En el revés, el codo va adelante y el golpe es corto y compacto, frente al cuerpo.'],
+['🔁','Reglamento','Al terminar cada set los jugadores cambian de lado, y en el set decisivo también cambian cuando uno llega a 5 puntos.']
+];
+function datoDelDia(){
+  var hoy=new Date(), ini=new Date(hoy.getFullYear(),0,1), dia=Math.floor((hoy-ini)/86400000)+hoy.getFullYear()*7;
+  var t=DATOS_TDM[dia%DATOS_TDM.length];
+  return '<div class="card"><h2>'+t[0]+' Dato del día · '+esc(t[1])+'</h2><p style="margin:0">'+esc(t[2])+'</p></div>';
+}
 
 go('inicio');
 </script>
