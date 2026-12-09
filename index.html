@@ -100,6 +100,44 @@ td.r,th.r{text-align:right}
 .qr{display:grid;place-items:center;padding:10px;background:#fff}
 .small{font-size:12px}
 .copy{word-break:break-all;font-size:12.5px;background:var(--bg);padding:8px;border-radius:8px}
+/* ---------- ENTRENAMIENTO ---------- */
+.tm-hero{background:linear-gradient(160deg,var(--teal) 0%,var(--teal-d) 100%);color:#fff;border:none;text-align:center}
+.tm-hero h2{color:#cfe5e4;margin-bottom:4px}
+.tm-fase{font:800 22px/1.15 "Roboto Slab",Georgia,serif;margin:2px 0 6px}
+.tm-wrap{position:relative;width:220px;height:220px;margin:6px auto 4px}
+.tm-wrap svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.tm-time{position:absolute;inset:0;display:grid;place-items:center;font:800 54px/1 "Roboto Slab",Georgia,serif;font-variant-numeric:tabular-nums}
+.tm-time small{display:block;font:600 12px Inter,sans-serif;opacity:.8;margin-top:4px;text-align:center}
+.tm-sig{font-size:13px;opacity:.9;min-height:18px}
+.tm-ctrl{display:flex;justify-content:center;gap:12px;margin:12px 0 4px}
+.tm-ctrl button{width:54px;height:54px;border-radius:50%;border:0;font-size:22px;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+.tm-ctrl button.pp{width:68px;height:68px;font-size:28px;background:#fff;color:var(--teal)}
+.tm-ins{background:rgba(255,255,255,.1);border-radius:12px;padding:10px;text-align:left;font-size:14px;margin-top:10px}
+.tm-bar{height:6px;background:rgba(255,255,255,.18);border-radius:9px;overflow:hidden;margin-top:12px}
+.tm-bar i{display:block;height:100%;background:var(--yellow)}
+.fases li{cursor:pointer}
+.fases li.act{background:var(--teal-l);margin:0 -14px;padding-left:14px;padding-right:14px}
+.fases li.done .num{background:var(--green);color:#fff}
+.fases .dur{font-weight:700;font-variant-numeric:tabular-nums;color:var(--teal)}
+.diag{display:block;width:100%;max-width:240px;margin:4px auto 8px}
+.exgrid{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start}
+.exgrid .diag{margin:0}
+.niv{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+.niv.P{background:#dff3e7;color:var(--green)} .niv.I{background:#fff3cc;color:#7a5b00} .niv.A{background:#fde3e9;color:var(--red)} .niv.T{background:var(--teal-l);color:var(--teal)}
+.steps{margin:6px 0 0;padding-left:20px} .steps li{margin:3px 0}
+.tip{background:#fff8e1;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:8px}
+.ed-row{display:grid;grid-template-columns:1fr 64px 34px 34px;gap:6px;align-items:center;margin-bottom:6px}
+.ed-row input{padding:8px!important}
+.match{border:1.5px solid var(--line);border-radius:12px;margin:6px 0;overflow:hidden}
+.match button{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;background:#fff;padding:9px 12px;font-weight:600;cursor:pointer;text-align:left;color:var(--ink)}
+.match button+button{border-top:1px solid var(--line)}
+.match button.w{background:#dff3e7;color:var(--green)}
+.match button.l{color:var(--muted);text-decoration:line-through}
+.match button:disabled{cursor:default}
+.rr{display:grid;grid-template-columns:1fr 44px 14px 44px 1fr;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.rr input{padding:6px!important;text-align:center}
+.rr .b{text-align:right}
+textarea{min-height:90px;resize:vertical}
 </style>
 </head>
 <body>
@@ -118,6 +156,7 @@ td.r,th.r{text-align:right}
   <button data-v="inicio" class="on"><span class="ic">🏠</span>Inicio</button>
   <button data-v="jugadores"><span class="ic">🏓</span>Jugadores</button>
   <button data-v="cuota"><span class="ic">💳</span>Mi cuota</button>
+  <button data-v="entreno"><span class="ic">⏱️</span>Entreno</button>
   <button data-v="directiva" class="hidden"><span class="ic">🔒</span>Directiva</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -148,7 +187,7 @@ function copiar(txt){ (navigator.clipboard?navigator.clipboard.writeText(txt):Pr
 var cur='inicio';
 document.querySelectorAll('nav button').forEach(function(b){ b.onclick=function(){ go(b.dataset.v); }; });
 function go(v){ cur=v; document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)}); window.scrollTo(0,0);
-  ({inicio:vInicio,jugadores:vJugadores,cuota:vCuota,directiva:vDirectiva})[v](); }
+  ({inicio:vInicio,jugadores:vJugadores,cuota:vCuota,entreno:vEntreno,directiva:vDirectiva})[v](); }
 
 /* ---------- INICIO ---------- */
 function vInicio(){
@@ -519,6 +558,370 @@ function datoDelDia(){
   var t=DATOS_TDM[dia%DATOS_TDM.length];
   return '<div class="card"><h2>'+t[0]+' Dato del día · '+esc(t[1])+'</h2><p style="margin:0">'+esc(t[2])+'</p></div>';
 }
+
+/* ---------- ENTRENAMIENTO ---------- */
+var NIV={P:'Principiante',I:'Intermedio',A:'Avanzado',T:'Todos'};
+function nivTag(n){ return '<span class="niv '+n+'">'+NIV[n]+'</span>'; }
+
+/* Diagramas de mesa (vista desde arriba). A = tú (abajo, diestro), B = compañero (arriba).
+   Coordenadas: mesa x 25-175, y 30-290, red y=160. */
+function mesaSVG(d, peq){
+  var s='<svg class="diag" viewBox="0 0 200 330" xmlns="http://www.w3.org/2000/svg" role="img">'+
+    '<defs><marker id="mA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e8b80c"/></marker>'+
+    '<marker id="mB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8fa3"/></marker></defs>'+
+    '<rect x="0" y="0" width="200" height="330" rx="14" fill="#0b3d3e"/>'+
+    '<rect x="25" y="30" width="150" height="260" fill="#1d5fa6" stroke="#fff" stroke-width="2.5"/>'+
+    '<line x1="100" y1="30" x2="100" y2="290" stroke="#fff" stroke-width="1" opacity=".7"/>'+
+    '<line x1="16" y1="160" x2="184" y2="160" stroke="#fff" stroke-width="4"/>';
+  (d.z||[]).forEach(function(z){ s+='<rect x="'+z[0]+'" y="'+z[1]+'" width="'+z[2]+'" height="'+z[3]+'" rx="6" fill="#e8b80c" opacity=".22" stroke="#e8b80c" stroke-dasharray="4 3"/>'+
+    (z[4]?'<text x="'+(z[0]+z[2]/2)+'" y="'+(z[1]+z[3]/2+6)+'" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">'+z[4]+'</text>':''); });
+  (d.o||[]).forEach(function(o){ s+='<circle cx="'+o[0]+'" cy="'+o[1]+'" r="11" fill="none" stroke="#fff" stroke-width="2"/><circle cx="'+o[0]+'" cy="'+o[1]+'" r="4" fill="#fff"/>'+
+    (o[2]?'<text x="'+o[0]+'" y="'+(o[1]-15)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">'+o[2]+'</text>':''); });
+  (d.s||[]).forEach(function(a){
+    var x1=a[0],y1=a[1],x2=a[2],y2=a[3],w=a[4],c=w==='A'?'#e8b80c':'#ff8fa3',mx=(x1+x2)/2+(a[6]||0),my=(y1+y2)/2;
+    s+='<path d="M'+x1+' '+y1+' Q'+mx+' '+my+' '+x2+' '+y2+'" fill="none" stroke="'+c+'" stroke-width="2.6"'+(a[7]?' stroke-dasharray="5 4"':'')+' marker-end="url(#m'+w+')"/>'+
+      '<circle cx="'+x2+'" cy="'+y2+'" r="3.2" fill="'+c+'"/>';
+    if(a[5]){ var lx=(x1+2*mx+x2)/4, ly=(y1+2*my+y2)/4;
+      s+='<circle cx="'+lx+'" cy="'+ly+'" r="8" fill="'+c+'"/><text x="'+lx+'" y="'+(ly+3.6)+'" text-anchor="middle" font-size="10" font-weight="800" fill="#14211f">'+a[5]+'</text>'; }
+  });
+  (d.p||[]).forEach(function(p){ var c=p[2]==='A'?'#e8b80c':(p[2]==='E'?'#fff':'#ff8fa3');
+    s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="10" fill="'+c+'"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" text-anchor="middle" font-size="11" font-weight="800" fill="#14211f">'+p[2]+'</text>'; });
+  if(!peq) s+='<text x="55" y="325" text-anchor="middle" font-size="9" fill="#cfe5e4">revés de A</text><text x="145" y="325" text-anchor="middle" font-size="9" fill="#cfe5e4">derecha de A</text>';
+  return s+'</svg>';
+}
+
+var EJERCICIOS=[
+ {id:'centro',nom:'Peloteo de control al centro',niv:'P',obj:'Sentir la pelota, regularidad y postura básica.',
+  como:['Ambos al centro de la mesa, golpe suave de derecha o revés.','Contar cuántos golpes seguidos logran sin fallar.','Subir la meta cada serie: 20, 30, 50.'],
+  clave:'Rodillas flexionadas y pelota golpeada delante del cuerpo.',var:'Hacerlo solo con revés, o tocando la pelota en su punto más alto.',
+  d:{p:[[100,308,'A'],[100,14,'B']],s:[[100,295,95,75,'A','1',-14],[100,25,105,245,'B','2',14]]}},
+ {id:'fhx',nom:'Derecha cruzada',niv:'P',obj:'Construir un golpe de derecha estable y con buena colocación.',
+  como:['A y B en sus lados de derecha (diagonal).','Pelotear cruzado, ritmo medio, pelota profunda.','Series de 2-3 min y cambiar.'],
+  clave:'Gira la cintura y termina el golpe a la altura de la frente.',var:'Pasar de golpe plano a topspin suave.',
+  d:{p:[[145,308,'A'],[55,14,'B']],s:[[145,295,62,70,'A','1'],[55,25,138,252,'B','2']]}},
+ {id:'bhx',nom:'Revés cruzado',niv:'P',obj:'Revés compacto y seguro frente al cuerpo.',
+  como:['A y B en sus lados de revés (diagonal).','Pelotear cruzado buscando profundidad.','Series de 2-3 min.'],
+  clave:'Codo adelante, golpe corto; la paleta termina apuntando al objetivo.',var:'Alternar un revés suave y uno más rápido.',
+  d:{p:[[55,308,'A'],[145,14,'B']],s:[[55,295,138,70,'A','1'],[145,25,62,252,'B','2']]}},
+ {id:'alt',nom:'Revés–derecha alternado (1-1)',niv:'I',obj:'Transición entre golpes y desplazamiento lateral.',
+  como:['B bloquea desde su revés: una pelota al revés de A, otra a la derecha de A.','A devuelve todo al revés de B.','2 min por jugador.'],
+  clave:'Vuelve a la posición neutra después de cada golpe; pasos cortos.',var:'Cambiar a 2-1: dos reveses y una derecha.',
+  d:{p:[[100,308,'A'],[145,14,'B']],s:[[145,25,60,250,'B','1'],[145,25,140,252,'B','2',10],[100,292,140,72,'A','↺',0,1]]}},
+ {id:'falk',nom:'Falkenberg',niv:'I',obj:'Clásico del juego de pies: revés, derecha desde el revés y derecha abierta.',
+  como:['B bloquea siempre desde su revés.','1) A juega revés. 2) A gira y juega derecha desde el lado de revés. 3) A sale a su derecha abierta.','Toda pelota de A va al revés de B. Repetir el ciclo.'],
+  clave:'El giro (pivot) se hace con los pies, no estirando el brazo.',var:'Que B varíe el orden sin avisar (se vuelve irregular).',
+  d:{p:[[100,308,'A'],[145,14,'B']],s:[[145,25,48,255,'B','1',-6],[145,25,72,242,'B','2',6],[145,25,148,250,'B','3',12],[100,292,140,72,'A','↺',0,1]]}},
+ {id:'ocho',nom:'El "8"',niv:'A',obj:'Desplazamiento continuo de ambos jugadores.',
+  como:['A juega siempre cruzado; B juega siempre paralelo.','La pelota dibuja un "8" sobre la mesa.','Cambiar roles cada 2 min.'],
+  clave:'Anticipa: sabes hacia dónde va la próxima pelota, ¡muévete antes!',var:'Hacerlo con topspin contra topspin.',
+  d:{p:[[100,308,'A'],[100,14,'B']],s:[[145,292,60,72,'A','1'],[55,28,55,250,'B','2'],[55,292,140,72,'A','3'],[145,28,145,250,'B','4']]}},
+ {id:'saque',nom:'Saques a objetivos',niv:'T',obj:'Saque preciso: corto, largo y con efecto.',
+  como:['Poner objetivos (vasos, conos o una toalla) en las zonas marcadas.','10 saques a cada objetivo; anotar aciertos.','Repetir con efecto cortado, liftado y lateral.'],
+  clave:'Un buen saque corto da dos botes en el lado del rival.',var:'Competir: quien acierta más en 20 saques.',
+  d:{p:[[50,308,'A']],o:[[60,135,'1'],[100,140,'2'],[150,52,'3'],[50,52,'4']],s:[[50,292,60,135,'A','',0,1],[50,292,100,140,'A','',0,1],[50,292,150,52,'A','',0,1],[50,292,50,52,'A','',0,1]]}},
+ {id:'tercera',nom:'Saque + ataque de 3ª bola',niv:'I',obj:'Ganar el punto con tu saque.',
+  como:['A saca corto.','B empuja largo al revés de A.','A ataca con topspin (3ª bola) y se juega el punto libre.'],
+  clave:'Después de sacar, prepárate de inmediato: la 3ª bola se gana con los pies.',var:'B puede empujar a cualquier lado (más real).',
+  d:{p:[[100,308,'A'],[100,14,'B']],s:[[100,292,70,135,'A','1',0,1],[70,28,58,252,'B','2'],[55,292,145,60,'A','3']]}},
+ {id:'cuarta',nom:'Recepción + 4ª bola',niv:'A',obj:'Neutralizar el saque y contraatacar.',
+  como:['B saca corto.','A recibe con flip o empuje corto.','B ataca; A bloquea o contraataca (4ª bola) y punto libre.'],
+  clave:'Lee el efecto mirando la paleta del rival en el contacto.',var:'Puntaje: la recepción vale doble si A gana el punto.',
+  d:{p:[[100,308,'A'],[100,14,'B']],s:[[100,28,95,188,'B','1',0,1],[95,292,140,75,'A','2'],[140,28,145,250,'B','3'],[145,292,58,62,'A','4']]}},
+ {id:'topblock',nom:'Topspin contra bloqueo',niv:'I',obj:'Topspin continuo con buena recuperación.',
+  como:['A hace topspin de derecha al revés de B.','B bloquea alternando a la derecha y al centro de A.','Series de 1 min, descanso 30 s.'],
+  clave:'Cada topspin igual que el anterior: misma altura, mismo punto de impacto.',var:'Topspin de revés, o bloqueo a 3 puntos.',
+  d:{p:[[125,308,'A'],[145,14,'B']],s:[[140,292,140,70,'A','1'],[145,28,145,250,'B','2',8],[145,28,100,245,'B','3',-8]]}},
+ {id:'irreg',nom:'Irregular en 2/3 de mesa',niv:'A',obj:'Reaccionar a lo inesperado, como en partido.',
+  como:['B bloquea a cualquier punto de la zona marcada.','A juega todo al revés de B (topspin o golpe).','Puntos libres después de 6 golpes.'],
+  clave:'Posición baja y neutra; la decisión la toman los pies.',var:'Ampliar la zona a toda la mesa.',
+  d:{p:[[100,308,'A'],[145,14,'B']],z:[[60,170,113,115,'?']],s:[[100,292,140,72,'A','↺',0,1]]}},
+ {id:'multi',nom:'Multibola',niv:'T',obj:'Muchas repeticiones en poco tiempo.',
+  como:['El entrenador (E) lanza pelotas seguidas desde una caja.','Series de 20-30 pelotas a distintas zonas.','Cambiar de jugador entre series.'],
+  clave:'Calidad antes que velocidad: técnica limpia en cada pelota.',var:'Principiantes: una zona fija. Avanzados: zonas al azar.',
+  d:{p:[[100,308,'A'],[100,14,'E']],s:[[100,28,60,250,'B','1',-10],[100,28,100,240,'B','2'],[100,28,145,250,'B','3',10],[100,292,100,70,'A','↺',0,1]]}}
+];
+function ejercicio(id){ for(var i=0;i<EJERCICIOS.length;i++) if(EJERCICIOS[i].id===id) return EJERCICIOS[i]; return null; }
+
+var PLANES=[
+ {id:'ini',nom:'Iniciación',niv:'P',desc:'Para quienes están aprendiendo. Mucho peloteo y juego.',f:[
+  ['Calentamiento',6,'Trote suave, movilidad de hombros, muñecas y cadera, saltos cortos.'],
+  ['Peloteo al centro',8,'Peloteo suave. Meta: 30 golpes seguidos.','centro'],
+  ['Derecha cruzada',8,'Golpe de derecha en diagonal. Series de 2 min y cambiar.','fhx'],
+  ['Revés cruzado',8,'Revés compacto, codo adelante.','bhx'],
+  ['Pausa / hidratación',2,'Agua y respirar.'],
+  ['Saques',8,'Saques a objetivos: corto y largo.','saque'],
+  ['Juego: Rey de la mesa',15,'Puntos a 5, el ganador se queda.'],
+  ['Vuelta a la calma',5,'Estiramientos suaves de piernas, espalda y brazos.']]},
+ {id:'int',nom:'Intermedio',niv:'I',desc:'Regularidad, juego de pies y 3ª bola.',f:[
+  ['Calentamiento',8,'Movilidad + desplazamientos laterales + skipping.'],
+  ['Calentamiento específico',10,'Derecha y revés cruzados, 5 min cada uno.','fhx'],
+  ['Ejercicio regular: Falkenberg',10,'Revés, derecha desde revés, derecha abierta.','falk'],
+  ['Revés–derecha alternado',7,'1-1 y luego 2-1.','alt'],
+  ['Pausa / hidratación',2.5,'Agua y comentar errores.'],
+  ['Saque + 3ª bola',12,'Saque corto, empuje largo, ataque.','tercera'],
+  ['Ejercicio irregular',7,'Bloqueo a 2/3 de mesa.','irreg'],
+  ['Partidos a 11',15,'Regla: el punto ganado con 3ª bola vale 2.'],
+  ['Vuelta a la calma',4,'Estiramientos.']]},
+ {id:'ava',nom:'Avanzado / Selección',niv:'A',desc:'Intensidad, irregularidad y situaciones de partido.',f:[
+  ['Calentamiento',10,'Movilidad dinámica + escalera de coordinación o saltos.'],
+  ['Calentamiento específico',8,'Topspin contra bloqueo, ambos lados.','topblock'],
+  ['Ejercicio regular: El "8"',10,'Uno cruzado, otro paralelo. Cambiar cada 2 min.','ocho'],
+  ['Topspin contra bloqueo',8,'Series de 1 min / 30 s de pausa.','topblock'],
+  ['Pausa / hidratación',2.5,'Agua.'],
+  ['Ejercicio irregular',10,'Zona de 2/3 y luego mesa completa.','irreg'],
+  ['Recepción + 4ª bola',12,'Flip y contraataque.','cuarta'],
+  ['Multibola',10,'Series de 25 pelotas, zonas al azar.','multi'],
+  ['Partidos con situación',15,'Sets desde 8-8 o 9-10 abajo.'],
+  ['Vuelta a la calma',4.5,'Estiramientos y comentario final.']]},
+ {id:'exp',nom:'Express 30\'',niv:'T',desc:'Cuando hay poco tiempo o antes de un torneo.',f:[
+  ['Calentamiento',5,'Movilidad general y desplazamientos.'],
+  ['Calentamiento específico',8,'Derecha y revés cruzados.','fhx'],
+  ['Saques',5,'Tus 3 mejores saques.','saque'],
+  ['Saque + 3ª bola',7,'Situación de partido.','tercera'],
+  ['Puntos libres',5,'Sets cortos a 7.']]}
+];
+function planDe(p){ return {nom:p.nom,niv:p.niv,f:p.f.map(function(x){return {n:x[0],m:x[1],t:x[2]||'',ex:x[3]||''};})}; }
+
+var JUEGOS=[
+ ['👑','Rey de la mesa','Todos','Partidos a 3 o 5 puntos. El ganador se queda en la mesa "rey"; el perdedor vuelve a la fila. Gana quien acumule más tiempo o más victorias como rey.'],
+ ['🔄','Vuelta a la mesa','Todos','Grupo en dos filas, uno en cada lado. Cada uno golpea una vez y corre al otro lado. Quien falla, sale. Los últimos dos juegan la final a 3 puntos. Ideal para calentar y para niños.'],
+ ['🔢','Récord del club','Principiante','En parejas, cuenten golpes seguidos sin fallar en 2 minutos. Anoten el récord en el grupo y desafíen a otras parejas a superarlo.'],
+ ['🎯','Diana','Todos','Pon vasos o conos en la mesa: 1 punto si la pelota cae en la zona, 3 si derriba el vaso. 10 pelotas por turno. Sirve para saques y para golpes.'],
+ ['⚖️','Hándicap','Todos','El jugador de mejor ranking empieza perdiendo (ej. 0-4 o 0-6). Así todos los partidos se vuelven parejos y motivantes.'],
+ ['🖐️','Mano no hábil / solo revés','Todos','Partidos a 7 donde solo se puede usar el revés (o la mano no hábil). Divertido y obliga a mover los pies.'],
+ ['3️⃣','Punto de 3ª bola','Intermedio','Partido normal, pero si el que saca gana el punto en su 3ª bola, vale 2 puntos. Premia el saque + ataque.'],
+ ['⏱️','Desde 8-8','Intermedio','Cada set empieza 8-8 (o 9-10 abajo). Entrena la cabeza para los finales apretados.'],
+ ['🪜','Escalera de desafíos','Todos','Ranking en lista. Puedes desafiar a quien esté hasta 2 puestos arriba; si ganas, intercambian posición. Se puede llevar con la columna Ranking de la app.'],
+ ['🤝','Dobles locos','Todos','Dobles donde las parejas se sortean cada set. Al final gana la persona (no la pareja) con más sets ganados.']
+];
+
+/* ---------- Estado del temporizador ---------- */
+var TM={plan:null,i:0,rest:0,run:false,fin:0,hechas:{},ini:null,usado:0,last:0,h:null,wl:null,ac:null};
+function tmCargarGuardado(){ try{ var g=JSON.parse(localStorage.getItem('tdm_plan')||'null'); if(g&&g.f&&g.f.length) return g; }catch(e){} return planDe(PLANES[1]); }
+function tmGuardar(){ try{ localStorage.setItem('tdm_plan',JSON.stringify(TM.plan)); }catch(e){} }
+function tmSet(plan){ tmStop(true); TM.plan=plan; TM.i=0; TM.rest=Math.round(plan.f[0].m*60); TM.hechas={}; TM.ini=null; TM.usado=0; tmGuardar(); }
+function mmss(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
+function durTxt(m){ var s=Math.round(m*60); return s%60? Math.floor(s/60)+':'+('0'+s%60).slice(-2)+'m' : (s/60)+'m'; }
+function totalMin(p){ return p.f.reduce(function(a,f){return a+Number(f.m||0);},0); }
+function beep(f,d,n){ try{ if(!TM.ac) TM.ac=new (window.AudioContext||window.webkitAudioContext)(); var ac=TM.ac;
+  for(var k=0;k<(n||1);k++){ var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*(d+0.08);
+    o.frequency.value=f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.001,t+d); o.start(t); o.stop(t+d); } }catch(e){} }
+function tmPlay(){ if(TM.run) return; if(!TM.ini) TM.ini=new Date(); TM.run=true; TM.last=Date.now(); beep(880,0.12,1);
+  try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){TM.wl=w;}).catch(function(){}); }catch(e){}
+  clearInterval(TM.h); TM.h=setInterval(tmTick,250); tmPintar(); }
+function tmPause(){ TM.run=false; clearInterval(TM.h); try{ if(TM.wl){TM.wl.release();TM.wl=null;} }catch(e){} tmPintar(); }
+function tmStop(silencio){ tmPause(); if(!TM.plan) return; TM.i=0; TM.rest=Math.round(TM.plan.f[0].m*60); if(!silencio){ TM.hechas={}; TM.ini=null; TM.usado=0; tmPintar(); } }
+function tmIr(i){ if(!TM.plan||i<0||i>=TM.plan.f.length) return; TM.i=i; TM.rest=Math.round(TM.plan.f[i].m*60); tmPintar(); }
+function tmSig(){ TM.hechas[TM.i]=true; if(TM.i<TM.plan.f.length-1){ tmIr(TM.i+1); } else { tmPause(); TM.rest=0; beep(660,0.35,3); toast('¡Sesión terminada! 💪'); tmPintar(); } }
+function tmTick(){ var now=Date.now(), dt=(now-TM.last)/1000; TM.last=now; var antes=Math.ceil(TM.rest);
+  TM.rest-=dt; TM.usado+=dt; var desp=Math.ceil(TM.rest);
+  if(desp!==antes && desp<=3 && desp>0) beep(620,0.08,1);
+  if(TM.rest<=0){ beep(990,0.25,3); try{navigator.vibrate&&navigator.vibrate([300,120,300]);}catch(e){} tmSig(); return; }
+  tmPintarReloj(); }
+function tmPintarReloj(){ var el=document.getElementById('tmT'); if(!el) return; var f=TM.plan.f[TM.i], tot=Math.max(1,f.m*60);
+  el.firstChild.nodeValue=mmss(TM.rest);
+  var c=document.getElementById('tmC'); if(c) c.setAttribute('stroke-dashoffset',String(603*(1-Math.max(0,TM.rest)/tot)));
+  var tt=totalMin(TM.plan)*60, hecho=0; for(var i=0;i<TM.i;i++) hecho+=TM.plan.f[i].m*60; hecho+=tot-Math.max(0,TM.rest);
+  var b=document.getElementById('tmB'); if(b) b.style.width=Math.min(100,hecho/tt*100)+'%';
+  var r=document.getElementById('tmR'); if(r) r.textContent='Quedan '+mmss(tt-hecho)+' de la sesión'; }
+
+function vEntreno(){ if(!TM.plan){ TM.plan=tmCargarGuardado(); TM.rest=Math.round(TM.plan.f[0].m*60); }
+  S.entTab=S.entTab||'sesion';
+  var tabs=[['sesion','⏱️ Sesión'],['planes','📋 Planes'],['ejercicios','🎨 Ejercicios'],['juegos','🎲 Juegos'],['torneo','🏆 Torneos']];
+  var h='<div class="seg" id="entSeg">'; tabs.forEach(function(t){ h+='<button data-t="'+t[0]+'"'+(S.entTab===t[0]?' class="on"':'')+'>'+t[1]+'</button>'; });
+  $app.innerHTML=h+'</div><div id="ent"></div>';
+  document.querySelectorAll('#entSeg button').forEach(function(b){ b.onclick=function(){ S.entTab=b.dataset.t; S.entEx=null; vEntreno(); }; });
+  ({sesion:tmPintar,planes:ePlanes,ejercicios:eEjercicios,juegos:eJuegos,torneo:eTorneo})[S.entTab]();
+}
+function entBox(){ return document.getElementById('ent'); }
+
+function tmPintar(){ var box=entBox(); if(!box||S.entTab!=='sesion'||cur!=='entreno') return;
+  var p=TM.plan, f=p.f[TM.i], sig=p.f[TM.i+1], ex=f.ex&&ejercicio(f.ex), fin=TM.i===p.f.length-1&&TM.rest<=0;
+  var h='<div class="card tm-hero"><h2>'+esc(p.nom)+' · fase '+(TM.i+1)+' de '+p.f.length+'</h2><div class="tm-fase">'+(fin?'¡Sesión completa! 🎉':esc(f.n))+'</div>'+
+   '<div class="tm-wrap"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="12"/>'+
+   '<circle id="tmC" cx="110" cy="110" r="96" fill="none" stroke="#e8b80c" stroke-width="12" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="0"/></svg>'+
+   '<div class="tm-time" id="tmT">0:00<small>'+(TM.run?'en curso':'en pausa')+'</small></div></div>'+
+   '<div class="tm-sig">'+(sig?'Sigue: <b>'+esc(sig.n)+'</b> ('+durTxt(sig.m)+')':'Última fase')+'</div>'+
+   '<div class="tm-ctrl"><button id="tmAnt" title="Fase anterior">⏮</button><button class="pp" id="tmPP" title="Iniciar o pausar">'+(TM.run?'⏸':'▶')+'</button><button id="tmNx" title="Siguiente fase">⏭</button><button id="tmRe" title="Reiniciar sesión">🔄</button></div>'+
+   (f.t&&!fin?'<div class="tm-ins">📝 '+esc(f.t)+(ex?' <a href="#" id="tmEx" style="color:#ffe27a;font-weight:700">Ver ejercicio</a>':'')+'</div>':'')+
+   '<div class="tm-bar"><i id="tmB"></i></div><div class="small" id="tmR" style="margin-top:6px;opacity:.85"></div></div>';
+  if(ex) h+='<div class="card hidden" id="tmExBox"><h2>'+esc(ex.nom)+'</h2>'+mesaSVG(ex.d)+'<ol class="steps">'+ex.como.map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ol><div class="tip">💡 '+esc(ex.clave)+'</div></div>';
+  h+='<div class="card"><div class="row between"><h2 style="margin:0">Fases · '+durTxt(totalMin(p))+'</h2><button class="btn btn-o btn-sm" id="tmEd">✏️ Editar</button></div><ul class="list fases" style="margin-top:6px">';
+  p.f.forEach(function(x,i){ h+='<li data-i="'+i+'" class="'+(i===TM.i?'act ':'')+(TM.hechas[i]?'done':'')+'"><span class="num">'+(TM.hechas[i]?'✓':i+1)+'</span><span class="grow"><b>'+esc(x.n)+'</b>'+(x.t?'<br><span class="muted small">'+esc(x.t)+'</span>':'')+'</span><span class="dur">'+durTxt(x.m)+'</span></li>'; });
+  h+='</ul><p class="muted small" style="margin:8px 0 0">Toca una fase para saltar a ella. Suena un aviso al cambiar de fase.</p></div>';
+  h+='<div class="card"><h2>Reporte</h2><div class="field"><label>Notas (opcional)</label><input type="text" id="tmNota" placeholder="Ej: buen trabajo de pies, faltó revés" value="'+esc(TM.nota||'')+'"></div>'+
+   '<button class="btn btn-wa full" id="tmWa">📋 Copiar reporte para WhatsApp</button></div>';
+  box.innerHTML=h; tmPintarReloj();
+  document.getElementById('tmPP').onclick=function(){ if(fin){ tmStop(); } TM.run?tmPause():tmPlay(); };
+  document.getElementById('tmNx').onclick=function(){ tmSig(); };
+  document.getElementById('tmAnt').onclick=function(){ tmIr(TM.i-1); };
+  document.getElementById('tmRe').onclick=function(){ if(confirm('¿Reiniciar la sesión desde el comienzo?')) tmStop(); };
+  document.getElementById('tmEd').onclick=function(){ tmPause(); tmEditor(); };
+  document.getElementById('tmNota').oninput=function(e){ TM.nota=e.target.value; };
+  document.getElementById('tmWa').onclick=function(){ copiar(tmReporte()); };
+  var le=document.getElementById('tmEx'); if(le) le.onclick=function(e){ e.preventDefault(); document.getElementById('tmExBox').classList.toggle('hidden'); };
+  box.querySelectorAll('.fases li').forEach(function(li){ li.onclick=function(){ tmIr(+li.dataset.i); }; });
+}
+function tmReporte(){ var p=TM.plan, d=TM.ini||new Date(), mins=Math.round(TM.usado/60);
+  var t='🏓 *Entrenamiento Club ULagos TDM*\n📅 '+d.toLocaleDateString('es-CL')+' · Plan: '+p.nom+'\n⏱️ Tiempo entrenado: '+mins+' min de '+Math.round(totalMin(p))+' planificados\n\n';
+  p.f.forEach(function(f,i){ t+=(TM.hechas[i]?'✅ ':(i===TM.i&&TM.usado>0?'▶️ ':'⬜ '))+f.n+' – '+durTxt(f.m)+'\n'; });
+  if(TM.nota) t+='\n💬 '+TM.nota+'\n';
+  return t+'\n¡Bien equipo! 💪';
+}
+function tmEditor(){ var box=entBox(), p=JSON.parse(JSON.stringify(TM.plan));
+  function pintar(){ var h='<div class="card"><h2>Editar sesión</h2><div class="field"><label>Nombre</label><input type="text" id="edNom" value="'+esc(p.nom)+'"></div>'+
+    '<div class="muted small" style="margin-bottom:6px">Fase · minutos (acepta 2.5 = 2:30)</div>';
+    p.f.forEach(function(f,i){ h+='<div class="ed-row"><input type="text" data-k="n" data-i="'+i+'" value="'+esc(f.n)+'"><input type="number" step="0.5" min="0.5" data-k="m" data-i="'+i+'" value="'+f.m+'">'+
+      '<button class="btn btn-o btn-sm" data-up="'+i+'" title="Subir">↑</button><button class="btn btn-o btn-sm" data-del="'+i+'" title="Quitar">✕</button></div>'+
+      '<input type="text" data-k="t" data-i="'+i+'" value="'+esc(f.t)+'" placeholder="Instrucción" style="margin:-2px 0 10px;font-size:13px">'; });
+    h+='<button class="btn btn-o full" id="edAdd">➕ Agregar fase</button><div class="row" style="margin-top:12px"><button class="btn btn-o grow" id="edCan">Cancelar</button><button class="btn btn-p grow" id="edOk">Guardar</button></div></div>';
+    box.innerHTML=h;
+    box.querySelectorAll('[data-k]').forEach(function(inp){ inp.oninput=function(){ var f=p.f[+inp.dataset.i]; f[inp.dataset.k]=inp.dataset.k==='m'?Number(inp.value):inp.value; }; });
+    box.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=function(){ if(p.f.length>1){ p.f.splice(+b.dataset.del,1); pintar(); } }; });
+    box.querySelectorAll('[data-up]').forEach(function(b){ b.onclick=function(){ var i=+b.dataset.up; if(i>0){ var x=p.f[i]; p.f[i]=p.f[i-1]; p.f[i-1]=x; pintar(); } }; });
+    document.getElementById('edNom').oninput=function(e){ p.nom=e.target.value; };
+    document.getElementById('edAdd').onclick=function(){ p.f.push({n:'Nueva fase',m:5,t:'',ex:''}); pintar(); };
+    document.getElementById('edCan').onclick=tmPintar;
+    document.getElementById('edOk').onclick=function(){ p.f=p.f.filter(function(f){return f.n&&f.m>0;}); if(!p.f.length) return toast('Agrega al menos una fase');
+      p.nom=p.nom||'Mi sesión'; tmSet(p); toast('Sesión guardada ✅'); tmPintar(); };
+  } pintar();
+}
+
+function ePlanes(){ var h='<div class="card"><p style="margin:0">Sesiones tipo por nivel. Toca <b>Usar</b> para cargarla en el temporizador; después puedes editar tiempos y fases.</p></div>';
+  PLANES.forEach(function(p,k){ h+='<div class="card"><div class="row between"><h2 style="margin:0">'+esc(p.nom)+'</h2>'+nivTag(p.niv)+'</div><p class="muted" style="margin:4px 0 8px">'+esc(p.desc)+' · <b>'+durTxt(totalMin(planDe(p)))+'</b></p><ul class="list">';
+    p.f.forEach(function(f){ var ex=f[3]&&ejercicio(f[3]); h+='<li><span class="grow">'+esc(f[0])+(ex?' <a href="#" data-ex="'+ex.id+'" class="small">🎨 ver</a>':'')+'</span><span class="dur muted">'+durTxt(f[1])+'</span></li>'; });
+    h+='</ul><button class="btn btn-p full" data-pl="'+k+'" style="margin-top:8px">▶ Usar este plan</button></div>'; });
+  entBox().innerHTML=h;
+  entBox().querySelectorAll('[data-pl]').forEach(function(b){ b.onclick=function(){ tmSet(planDe(PLANES[+b.dataset.pl])); S.entTab='sesion'; vEntreno(); toast('Plan cargado ✅'); }; });
+  entBox().querySelectorAll('[data-ex]').forEach(function(a){ a.onclick=function(e){ e.preventDefault(); S.entTab='ejercicios'; S.entEx=a.dataset.ex; vEntreno(); }; });
+}
+
+function eEjercicios(){ var box=entBox();
+  if(S.entEx){ var x=ejercicio(S.entEx);
+    box.innerHTML='<button class="btn btn-o btn-sm" id="exBack" style="margin-bottom:10px">← Todos los ejercicios</button><div class="card"><div class="row between"><h2 style="margin:0">'+esc(x.nom)+'</h2>'+nivTag(x.niv)+'</div>'+
+      '<p class="muted" style="margin:4px 0 6px">🎯 '+esc(x.obj)+'</p>'+mesaSVG(x.d)+
+      '<p class="small muted" style="text-align:center;margin:0 0 6px"><b style="color:#b08900">●</b> golpes de A (tú) · <b style="color:#e0566f">●</b> golpes de B / entrenador · línea punteada = destino libre</p>'+
+      '<h2 style="margin-top:10px">Cómo se hace</h2><ol class="steps">'+x.como.map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ol>'+
+      '<div class="tip">💡 <b>Clave:</b> '+esc(x.clave)+'</div><div class="tip" style="background:var(--teal-l)">🔁 <b>Variante:</b> '+esc(x.var)+'</div></div>';
+    document.getElementById('exBack').onclick=function(){ S.entEx=null; eEjercicios(); }; return; }
+  var fil=S.entNiv||'Todos', h='<div class="chips">';
+  ['Todos','P','I','A'].forEach(function(n){ h+='<button class="chip'+(fil===n?' on':'')+'" data-n="'+n+'">'+(n==='Todos'?'Todos':NIV[n])+'</button>'; });
+  h+='</div>';
+  EJERCICIOS.filter(function(x){ return fil==='Todos'||x.niv===fil||x.niv==='T'; }).forEach(function(x){
+    h+='<div class="card" data-x="'+x.id+'" style="cursor:pointer"><div class="exgrid">'+mesaSVG(x.d,1)+'<div><b>'+esc(x.nom)+'</b><br>'+nivTag(x.niv)+'<p class="muted" style="margin:6px 0 0">'+esc(x.obj)+'</p><span class="small" style="color:var(--teal);font-weight:600">Ver detalle →</span></div></div></div>'; });
+  box.innerHTML=h;
+  box.querySelectorAll('.chip').forEach(function(c){ c.onclick=function(){ S.entNiv=c.dataset.n; eEjercicios(); }; });
+  box.querySelectorAll('[data-x]').forEach(function(c){ c.onclick=function(){ S.entEx=c.dataset.x; eEjercicios(); window.scrollTo(0,0); }; });
+}
+
+function eJuegos(){ var h='<div class="card"><p style="margin:0">Juegos para cerrar el entrenamiento, motivar y sumar gente nueva. 🏓</p></div>';
+  JUEGOS.forEach(function(j){ h+='<div class="card"><div class="row between"><h2 style="margin:0;text-transform:none;letter-spacing:0;font-size:16px">'+j[0]+' '+esc(j[1])+'</h2><span class="pill">'+esc(j[2])+'</span></div><p style="margin:6px 0 0">'+esc(j[3])+'</p></div>'; });
+  entBox().innerHTML=h;
+}
+
+/* ---------- Torneos ---------- */
+var TO=null;
+function toCargar(){ if(TO) return; try{ TO=JSON.parse(localStorage.getItem('tdm_torneo')||'null'); }catch(e){ TO=null; } }
+function toGuardar(){ try{ localStorage.setItem('tdm_torneo',JSON.stringify(TO)); }catch(e){} }
+function rondasRR(ids){ var a=ids.slice(); if(a.length%2) a.push(null); var n=a.length, R=[];
+  for(var r=0;r<n-1;r++){ var ro=[]; for(var i=0;i<n/2;i++){ var x=a[i],y=a[n-1-i]; if(x!==null&&y!==null) ro.push({a:x,b:y,sa:'',sb:''}); else ro.push({bye:x===null?y:x}); } R.push(ro); a.splice(1,0,a.pop()); }
+  return R; }
+function tablaRR(ids,R){ var t={}; ids.forEach(function(i){ t[i]={id:i,pj:0,pg:0,pp:0,sf:0,sc:0,pts:0}; });
+  R.forEach(function(ro){ ro.forEach(function(m){ if(m.bye!==undefined||m.sa===''||m.sb===''||m.sa===m.sb) return; var A=t[m.a],B=t[m.b],sa=+m.sa,sb=+m.sb;
+    A.pj++;B.pj++;A.sf+=sa;A.sc+=sb;B.sf+=sb;B.sc+=sa; if(sa>sb){A.pg++;B.pp++;A.pts+=2;B.pts+=1;} else {B.pg++;A.pp++;B.pts+=2;A.pts+=1;} }); });
+  return ids.map(function(i){return t[i];}).sort(function(x,y){ return y.pts-x.pts||(y.sf-y.sc)-(x.sf-x.sc)||y.sf-x.sf; }); }
+function siembra(n){ var s=[1]; while(s.length<n){ var m=s.length*2+1, r=[]; s.forEach(function(x){ r.push(x,m-x); }); s=r; } return s; }
+function koCrear(ids,grp){ var n=1; while(n<ids.length) n*=2; var pos=siembra(n).map(function(k){ return k<=ids.length?ids[k-1]:null; }), r0=[];
+  for(var i=0;i<n;i+=2) r0.push({a:pos[i],b:pos[i+1],w:null});
+  if(grp){ for(var i2=0;i2<r0.length;i2++){ var m=r0[i2]; if(m.a!==null&&m.b!==null&&grp[m.a]===grp[m.b]){
+      for(var j=0;j<r0.length;j++){ var o=r0[j]; if(j!==i2&&o.b!==null&&grp[o.b]!==grp[m.a]&&grp[m.b]!==grp[o.a]){ var t=m.b; m.b=o.b; o.b=t; break; } } } } }
+  var R=[r0]; while(R[R.length-1].length>1){ var nx=[]; for(var k=0;k<R[R.length-1].length;k+=2) nx.push({a:null,b:null,w:null}); R.push(nx); }
+  koProp(R); return R; }
+function koProp(R){ for(var r=0;r<R.length;r++){ R[r].forEach(function(m,i){
+    if(r>0){ var p1=R[r-1][2*i],p2=R[r-1][2*i+1]; m.a=p1.w; m.b=p2.w; }
+    var listo=r===0||(R[r-1][2*i].w!==null&&R[r-1][2*i+1].w!==null);
+    if(m.w!==null&&m.w!==m.a&&m.w!==m.b) m.w=null;
+    if(listo&&m.w===null){ if(m.a===null&&m.b!==null) m.w=m.b; else if(m.b===null&&m.a!==null) m.w=m.a; }
+    if(r===0&&m.a===null&&m.b===null) m.w=null;
+  }); } }
+function nomRonda(R,r){ var q=R[r].length; return q===1?'Final':q===2?'Semifinal':q===4?'Cuartos de final':'Ronda de '+(q*2); }
+function toNom(i){ return i===null||i===undefined?'—':TO.jug[i]; }
+
+function eTorneo(){ toCargar(); var box=entBox();
+  if(!TO){ var h='<div class="card"><h2>Nuevo torneo</h2><div class="field"><label>Nombre</label><input type="text" id="toN" placeholder="Ej: Torneo de Navidad"></div>'+
+     '<div class="field"><label>Formato</label><div class="seg" id="toF" style="margin:0"><button data-f="rr" class="on">Todos contra todos</button><button data-f="gr">Grupos + llaves</button><button data-f="ko">Eliminación directa</button></div></div>'+
+     '<div class="field"><label>Jugadores (uno por línea, en orden de ranking: el 1° es cabeza de serie)</label><textarea id="toJ" placeholder="Nombre 1&#10;Nombre 2&#10;…"></textarea></div>'+
+     '<button class="btn btn-o btn-sm" id="toClub">👥 Cargar jugadores activos del club</button>'+
+     '<p class="muted small" id="toAyuda" style="margin:10px 0">Todos juegan contra todos. Victoria = 2 pts, derrota = 1 pt. Empate en puntos: diferencia de sets.</p>'+
+     '<button class="btn btn-p full" id="toCrear">🏆 Crear torneo</button></div>'+
+     '<div class="card"><h2>¿Qué formato elegir?</h2><ul class="list"><li><span class="grow"><b>Hasta 6 jugadores:</b> todos contra todos.</span></li><li><span class="grow"><b>7 a 16:</b> grupos de 3-4 y luego llaves (todos juegan al menos 2 partidos).</span></li><li><span class="grow"><b>Muchos jugadores o poco tiempo:</b> eliminación directa.</span></li></ul></div>';
+    box.innerHTML=h; var fmt='rr';
+    var ayuda={rr:'Todos juegan contra todos. Victoria = 2 pts, derrota = 1 pt. Empate en puntos: diferencia de sets.',gr:'Grupos de 3-4 jugadores (repartidos por ranking). Pasan los 2 primeros de cada grupo a llaves.',ko:'El que pierde queda fuera. Los mejores rankeados no se cruzan al inicio; si faltan jugadores, hay pase libre.'};
+    box.querySelectorAll('#toF button').forEach(function(b){ b.onclick=function(){ fmt=b.dataset.f; box.querySelectorAll('#toF button').forEach(function(x){x.classList.toggle('on',x===b);}); document.getElementById('toAyuda').textContent=ayuda[fmt]; }; });
+    document.getElementById('toClub').onclick=function(){ var b=this; b.disabled=true; b.textContent='Cargando…';
+      (S.jugadores?Promise.resolve(S.jugadores):api('apiJugadores').then(function(l){S.jugadores=l;return l;})).then(function(l){
+        var o=l.slice().sort(function(x,y){ var rx=Number(x.ranking)||999, ry=Number(y.ranking)||999; return rx-ry; });
+        document.getElementById('toJ').value=o.map(function(j){return j.nombre;}).join('\n'); b.textContent='✅ '+o.length+' jugadores (borra los que no juegan)'; })
+      .catch(function(e){ b.disabled=false; b.textContent='👥 Cargar jugadores activos del club'; toast(String(e)); }); };
+    document.getElementById('toCrear').onclick=function(){
+      var jug=document.getElementById('toJ').value.split('\n').map(function(s){return s.trim();}).filter(function(s,i,a){return s&&a.indexOf(s)===i;});
+      if(jug.length<3) return toast('Se necesitan al menos 3 jugadores');
+      var ids=jug.map(function(_,i){return i;});
+      TO={nom:document.getElementById('toN').value.trim()||'Torneo del club',fmt:fmt,jug:jug,fecha:new Date().toISOString().slice(0,10)};
+      if(fmt==='rr') TO.rr=rondasRR(ids);
+      else if(fmt==='ko') TO.ko=koCrear(ids);
+      else { var g=Math.max(2,Math.ceil(jug.length/4)), G=[]; for(var k=0;k<g;k++) G.push([]);
+        ids.forEach(function(id,i){ var r=Math.floor(i/g), c=i%g; G[r%2?g-1-c:c].push(id); });
+        TO.gr=G.map(function(m){ return {ids:m,rr:rondasRR(m)}; }); }
+      toGuardar(); eTorneo(); };
+    return; }
+  var h2='<div class="card tm-hero" style="text-align:left"><h2>🏆 Torneo</h2><div class="tm-fase" style="margin:0">'+esc(TO.nom)+'</div><div class="small" style="opacity:.85">'+TO.jug.length+' jugadores · '+({rr:'Todos contra todos',gr:'Grupos + llaves',ko:'Eliminación directa'})[TO.fmt]+'</div></div>';
+  if(TO.rr) h2+=toRRHtml(TO.rr,TO.jug.map(function(_,i){return i;}),'');
+  if(TO.gr){ TO.gr.forEach(function(g,k){ h2+=toRRHtml(g.rr,g.ids,'Grupo '+'ABCDEFGH'[k]+' · '); });
+    if(!TO.ko) h2+='<button class="btn btn-p full" id="toLlaves" style="margin-bottom:12px">➡️ Generar llaves con los 2 primeros de cada grupo</button>'; }
+  if(TO.ko) h2+=toKOHtml();
+  h2+='<div class="row" style="margin-bottom:12px"><button class="btn btn-wa grow" id="toWa">📋 Copiar para WhatsApp</button><button class="btn btn-o" id="toDel">🗑️ Nuevo</button></div>'+
+    '<p class="muted small">El torneo se guarda en este teléfono. Para compartir resultados, usa "Copiar para WhatsApp".</p>';
+  box.innerHTML=h2;
+  box.querySelectorAll('input[data-m]').forEach(function(inp){ inp.onchange=function(){ var p=inp.dataset.m.split('.'), R=p[0]==='x'?TO.rr:TO.gr[+p[0]].rr, m=R[+p[1]][+p[2]];
+      m[inp.dataset.s]=inp.value===''?'':Math.max(0,Math.min(9,parseInt(inp.value,10)||0)); toGuardar(); eTorneo(); }; });
+  box.querySelectorAll('button[data-k]').forEach(function(b){ b.onclick=function(){ var p=b.dataset.k.split('.'), m=TO.ko[+p[0]][+p[1]], v=m[p[2]];
+      if(v===null) return; m.w=m.w===v?null:v; koProp(TO.ko); toGuardar(); eTorneo(); }; });
+  var ll=document.getElementById('toLlaves'); if(ll) ll.onclick=function(){
+    var tabs=TO.gr.map(function(g){ return tablaRR(g.ids,g.rr); }), q=[], grp={};
+    if(!confirm('¿Generar las llaves con la tabla actual de cada grupo?')) return;
+    tabs.forEach(function(t,k){ if(t[0]){ q.push(t[0].id); grp[t[0].id]=k; } }); tabs.forEach(function(t,k){ if(t[1]){ q.push(t[1].id); grp[t[1].id]=k; } });
+    TO.ko=koCrear(q,grp); toGuardar(); eTorneo(); };
+  document.getElementById('toWa').onclick=function(){ copiar(toTexto()); };
+  document.getElementById('toDel').onclick=function(){ if(confirm('¿Borrar este torneo y crear uno nuevo?')){ TO=null; try{localStorage.removeItem('tdm_torneo');}catch(e){} eTorneo(); } };
+}
+function toRRHtml(R,ids,pref){ var key=pref?String(TO.gr.findIndex(function(g){return g.rr===R;})):'x', h='<div class="card"><h2>'+pref+'Tabla</h2><table><tr><th>#</th><th>Jugador</th><th class="r">PJ</th><th class="r">G</th><th class="r">Sets</th><th class="r">Pts</th></tr>';
+  tablaRR(ids,R).forEach(function(t,i){ h+='<tr><td>'+(i+1)+'</td><td>'+esc(TO.jug[t.id])+'</td><td class="r">'+t.pj+'</td><td class="r">'+t.pg+'</td><td class="r">'+t.sf+'-'+t.sc+'</td><td class="r"><b>'+t.pts+'</b></td></tr>'; });
+  h+='</table></div><div class="card"><h2>'+pref+'Partidos</h2><p class="muted small" style="margin:0 0 4px">Anota los sets ganados por cada uno (ej. 3 y 1).</p>';
+  R.forEach(function(ro,r){ h+='<div class="muted small" style="margin-top:8px;font-weight:700">Ronda '+(r+1)+'</div>';
+    ro.forEach(function(m,i){ if(m.bye!==undefined){ h+='<div class="rr"><span class="muted small" style="grid-column:1/6">Descansa: '+esc(TO.jug[m.bye])+'</span></div>'; return; }
+      var w=m.sa!==''&&m.sb!==''&&m.sa!==m.sb?(+m.sa>+m.sb?'a':'b'):'';
+      h+='<div class="rr"><span class="b'+(w==='a'?' ok':'')+'"><b>'+esc(TO.jug[m.a])+'</b></span><input type="number" inputmode="numeric" min="0" max="9" data-m="'+key+'.'+r+'.'+i+'" data-s="sa" value="'+m.sa+'"><span>-</span>'+
+        '<input type="number" inputmode="numeric" min="0" max="9" data-m="'+key+'.'+r+'.'+i+'" data-s="sb" value="'+m.sb+'"><span'+(w==='b'?' class="ok"':'')+'><b>'+esc(TO.jug[m.b])+'</b></span></div>'; }); });
+  return h+'</div>'; }
+function toKOHtml(){ var R=TO.ko, h='<div class="card"><h2>Llaves</h2><p class="muted small" style="margin:0">Toca al ganador de cada partido (tócalo de nuevo para corregir).</p>';
+  R.forEach(function(ro,r){ h+='<div style="margin-top:10px;font-weight:700;color:var(--teal)">'+nomRonda(R,r)+'</div>';
+    ro.forEach(function(m,i){ if(r===0&&(m.a===null||m.b===null)){ if(m.w!==null) h+='<div class="muted small" style="margin:4px 0">'+esc(toNom(m.w))+' pasa directo (pase libre)</div>'; return; }
+      h+='<div class="match">'; ['a','b'].forEach(function(s){ var v=m[s], cl=m.w===null?'':(m.w===v?'w':'l');
+        h+='<button data-k="'+r+'.'+i+'.'+s+'" class="'+cl+'"'+(v===null?' disabled':'')+'><span>'+esc(v===null?'Por definir':TO.jug[v])+'</span>'+(m.w===v&&v!==null?'<span>✓</span>':'')+'</button>'; }); h+='</div>'; }); });
+  var f=R[R.length-1][0]; if(f.w!==null) h+='<div class="tip" style="text-align:center;font-size:16px;margin-top:12px">🏆 Campeón: <b>'+esc(TO.jug[f.w])+'</b></div>';
+  return h+'</div>'; }
+function toTexto(){ var t='🏆 *'+TO.nom+'*\n📅 '+fmtFecha(TO.fecha)+'\n';
+  function rr(R,ids,tit){ t+='\n*'+tit+'*\n'; tablaRR(ids,R).forEach(function(x,i){ t+=(i+1)+'. '+TO.jug[x.id]+' – '+x.pts+' pts ('+x.pg+'G, sets '+x.sf+'-'+x.sc+')\n'; });
+    var pend=[]; R.forEach(function(ro){ ro.forEach(function(m){ if(m.bye===undefined&&(m.sa===''||m.sb==='')) pend.push(TO.jug[m.a]+' vs '+TO.jug[m.b]); }); });
+    if(pend.length) t+='_Pendientes:_ '+pend.join(' · ')+'\n'; }
+  if(TO.rr) rr(TO.rr,TO.jug.map(function(_,i){return i;}),'Tabla');
+  if(TO.gr) TO.gr.forEach(function(g,k){ rr(g.rr,g.ids,'Grupo '+'ABCDEFGH'[k]); });
+  if(TO.ko){ TO.ko.forEach(function(ro,r){ var l=[]; ro.forEach(function(m){ if(m.a===null&&m.b===null) return; if(r===0&&(m.a===null||m.b===null)) return;
+      l.push((m.w!==null&&m.w===m.a?'✅ ':'')+toNom(m.a)+' vs '+(m.w!==null&&m.w===m.b?'✅ ':'')+toNom(m.b)); });
+      if(l.length) t+='\n*'+nomRonda(TO.ko,r)+'*\n'+l.join('\n')+'\n'; });
+    var f=TO.ko[TO.ko.length-1][0]; if(f.w!==null) t+='\n🥇 *Campeón: '+TO.jug[f.w]+'*\n'; }
+  return t; }
 
 go('inicio');
 </script>
