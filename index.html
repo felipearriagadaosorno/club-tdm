@@ -108,6 +108,8 @@ td.r,th.r{text-align:right}
 .tm-wrap svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .tm-time{position:absolute;inset:0;display:grid;place-items:center;font:800 54px/1 "Roboto Slab",Georgia,serif;font-variant-numeric:tabular-nums}
 .tm-time small{display:block;font:600 12px Inter,sans-serif;opacity:.8;margin-top:4px;text-align:center}
+.tm-time.alerta{color:#ffe27a;animation:pulso 1s ease-in-out infinite}
+@keyframes pulso{50%{transform:scale(1.06)}}
 .tm-sig{font-size:13px;opacity:.9;min-height:18px}
 .tm-ctrl{display:flex;justify-content:center;gap:12px;margin:12px 0 4px}
 .tm-ctrl button{width:54px;height:54px;border-radius:50%;border:0;font-size:22px;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
@@ -703,23 +705,45 @@ function tmSet(plan){ tmStop(true); TM.plan=plan; TM.i=0; TM.rest=Math.round(pla
 function mmss(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
 function durTxt(m){ var s=Math.round(m*60); return s%60? Math.floor(s/60)+':'+('0'+s%60).slice(-2)+'m' : (s/60)+'m'; }
 function totalMin(p){ return p.f.reduce(function(a,f){return a+Number(f.m||0);},0); }
-function beep(f,d,n){ try{ if(!TM.ac) TM.ac=new (window.AudioContext||window.webkitAudioContext)(); var ac=TM.ac;
-  for(var k=0;k<(n||1);k++){ var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*(d+0.08);
-    o.frequency.value=f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.001,t+d); o.start(t); o.stop(t+d); } }catch(e){} }
-function tmPlay(){ if(TM.run) return; if(!TM.ini) TM.ini=new Date(); TM.run=true; TM.last=Date.now(); beep(880,0.12,1);
-  try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){TM.wl=w;}).catch(function(){}); }catch(e){}
-  clearInterval(TM.h); TM.h=setInterval(tmTick,250); tmPintar(); }
-function tmPause(){ TM.run=false; clearInterval(TM.h); try{ if(TM.wl){TM.wl.release();TM.wl=null;} }catch(e){} tmPintar(); }
+var SND=(function(){ try{ return JSON.parse(localStorage.getItem('tdm_snd')||'null')||{voz:true}; }catch(e){ return {voz:true}; } })();
+function audio(){ try{ if(!TM.ac){ TM.ac=new (window.AudioContext||window.webkitAudioContext)(); TM.out=TM.ac.createDynamicsCompressor(); TM.out.connect(TM.ac.destination); }
+  if(TM.ac.state==='suspended') TM.ac.resume(); }catch(e){} return TM.ac; }
+function tono(f,d,t0,tipo,vol){ var ac=audio(); if(!ac) return; try{ var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(t0||0),v=vol||0.9;
+  o.type=tipo||'square'; o.frequency.value=f; o.connect(g); g.connect(TM.out);
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+0.01); g.gain.setValueAtTime(v,t+Math.max(0.02,d-0.03)); g.gain.linearRampToValueAtTime(0.0001,t+d);
+  o.start(t); o.stop(t+d+0.02); }catch(e){} }
+function vib(p){ try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} }
+function hablar(txt){ if(!SND.voz) return; try{ var s=window.speechSynthesis; if(!s) return; s.cancel(); var u=new SpeechSynthesisUtterance(txt);
+  u.lang='es-ES'; u.rate=1.05; u.volume=1; var vs=s.getVoices().filter(function(x){return /^es/i.test(x.lang);});
+  if(vs.length){ u.voice=vs.filter(function(x){return /CL|419|MX|US/i.test(x.lang);})[0]||vs[0]; u.lang=u.voice.lang; } s.speak(u); }catch(e){} }
+function alarmaFase(){ for(var k=0;k<3;k++){ tono(1320,0.18,k*0.45); tono(1760,0.2,k*0.45+0.2); } vib([400,150,400]); }
+function alarmaFin(){ for(var k=0;k<6;k++){ tono(880,0.25,k*0.55,'sawtooth'); tono(1320,0.27,k*0.55+0.27,'sawtooth'); } vib([600,200,600,200,900]); }
+function wlOn(){ try{ if(navigator.wakeLock&&!TM.wl) navigator.wakeLock.request('screen').then(function(w){TM.wl=w;}).catch(function(){}); }catch(e){} }
+function wlOff(){ try{ if(TM.wl){TM.wl.release();TM.wl=null;} }catch(e){} }
+function arrancar(){ if(!TM.ini) TM.ini=new Date(); TM.cd=null; TM.run=true; TM.last=Date.now(); wlOn(); clearInterval(TM.h); TM.h=setInterval(tmTick,250); tmPintar(); }
+/* Cuenta regresiva 3-2-1 antes de cada fase */
+function cuenta(espera){ var tok=TM.tok=(TM.tok||0)+1; TM.run=false; clearInterval(TM.h); TM.cd='pre'; wlOn(); tmPintar();
+  var n=3; function paso(){ if(tok!==TM.tok) return;
+    if(n>0){ TM.cd=n; tono(988,0.22); hablar(String(n)); vib(120); tmPintarReloj(); n--; setTimeout(paso,1000); }
+    else { TM.cd='ya'; tmPintarReloj(); tono(1760,0.7); vib(400); hablar('¡Ya! '+TM.plan.f[TM.i].n); setTimeout(function(){ if(tok===TM.tok) arrancar(); },350); } }
+  setTimeout(paso,espera||0); }
+function tmPlay(){ audio(); if(TM.run||TM.cd) return; var f=TM.plan.f[TM.i];
+  if(TM.rest>=Math.round(f.m*60)-0.5) cuenta(0); else { tono(880,0.12); arrancar(); } }
+function tmPause(){ TM.tok=(TM.tok||0)+1; TM.cd=null; TM.run=false; clearInterval(TM.h); wlOff(); tmPintar(); }
 function tmStop(silencio){ tmPause(); if(!TM.plan) return; TM.i=0; TM.rest=Math.round(TM.plan.f[0].m*60); if(!silencio){ TM.hechas={}; TM.ini=null; TM.usado=0; tmPintar(); } }
-function tmIr(i){ if(!TM.plan||i<0||i>=TM.plan.f.length) return; TM.i=i; TM.rest=Math.round(TM.plan.f[i].m*60); tmPintar(); }
-function tmSig(){ TM.hechas[TM.i]=true; if(TM.i<TM.plan.f.length-1){ tmIr(TM.i+1); } else { tmPause(); TM.rest=0; beep(660,0.35,3); toast('¡Sesión terminada! 💪'); tmPintar(); } }
+function tmIr(i){ if(!TM.plan||i<0||i>=TM.plan.f.length) return; var corria=TM.run||TM.cd; if(corria) tmPause(); TM.i=i; TM.rest=Math.round(TM.plan.f[i].m*60); tmPintar(); if(corria) cuenta(300); }
+function tmSig(){ TM.hechas[TM.i]=true; if(TM.i<TM.plan.f.length-1) tmIr(TM.i+1); else { tmPause(); TM.rest=0; tmPintar(); } }
+function tmFinFase(){ TM.hechas[TM.i]=true; TM.run=false; clearInterval(TM.h);
+  if(TM.i>=TM.plan.f.length-1){ TM.rest=0; alarmaFin(); hablar('Sesión terminada. ¡Buen trabajo!'); wlOff(); toast('¡Sesión terminada! 💪'); tmPintar(); return; }
+  alarmaFase(); TM.i++; TM.rest=Math.round(TM.plan.f[TM.i].m*60); hablar('Tiempo. Sigue: '+TM.plan.f[TM.i].n); cuenta(2800); }
 function tmTick(){ var now=Date.now(), dt=(now-TM.last)/1000; TM.last=now; var antes=Math.ceil(TM.rest);
   TM.rest-=dt; TM.usado+=dt; var desp=Math.ceil(TM.rest);
-  if(desp!==antes && desp<=3 && desp>0) beep(620,0.08,1);
-  if(TM.rest<=0){ beep(990,0.25,3); try{navigator.vibrate&&navigator.vibrate([300,120,300]);}catch(e){} tmSig(); return; }
+  if(desp!==antes && desp>0 && desp<=5){ if(desp===5){ tono(1046,0.3); vib(200); hablar('Cinco segundos'); } else tono(1046,0.18); }
+  if(TM.rest<=0){ tmFinFase(); return; }
   tmPintarReloj(); }
 function tmPintarReloj(){ var el=document.getElementById('tmT'); if(!el) return; var f=TM.plan.f[TM.i], tot=Math.max(1,f.m*60);
-  el.firstChild.nodeValue=mmss(TM.rest);
+  el.firstChild.nodeValue=TM.cd?(TM.cd==='pre'?'…':TM.cd==='ya'?'¡YA!':String(TM.cd)):mmss(TM.rest);
+  el.classList.toggle('alerta',!!TM.cd||(TM.run&&TM.rest<=5.5));
   var c=document.getElementById('tmC'); if(c) c.setAttribute('stroke-dashoffset',String(603*(1-Math.max(0,TM.rest)/tot)));
   var tt=totalMin(TM.plan)*60, hecho=0; for(var i=0;i<TM.i;i++) hecho+=TM.plan.f[i].m*60; hecho+=tot-Math.max(0,TM.rest);
   var b=document.getElementById('tmB'); if(b) b.style.width=Math.min(100,hecho/tt*100)+'%';
@@ -740,24 +764,28 @@ function tmPintar(){ var box=entBox(); if(!box||S.entTab!=='sesion'||cur!=='entr
   var h='<div class="card tm-hero"><h2>'+esc(p.nom)+' · fase '+(TM.i+1)+' de '+p.f.length+'</h2><div class="tm-fase">'+(fin?'¡Sesión completa! 🎉':esc(f.n))+'</div>'+
    '<div class="tm-wrap"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="12"/>'+
    '<circle id="tmC" cx="110" cy="110" r="96" fill="none" stroke="#e8b80c" stroke-width="12" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="0"/></svg>'+
-   '<div class="tm-time" id="tmT">0:00<small>'+(TM.run?'en curso':'en pausa')+'</small></div></div>'+
+   '<div class="tm-time" id="tmT">0:00<small>'+(TM.cd?'prepárate':TM.run?'en curso':'en pausa')+'</small></div></div>'+
    '<div class="tm-sig">'+(sig?'Sigue: <b>'+esc(sig.n)+'</b> ('+durTxt(sig.m)+')':'Última fase')+'</div>'+
-   '<div class="tm-ctrl"><button id="tmAnt" title="Fase anterior">⏮</button><button class="pp" id="tmPP" title="Iniciar o pausar">'+(TM.run?'⏸':'▶')+'</button><button id="tmNx" title="Siguiente fase">⏭</button><button id="tmRe" title="Reiniciar sesión">🔄</button></div>'+
+   '<div class="tm-ctrl"><button id="tmAnt" title="Fase anterior">⏮</button><button class="pp" id="tmPP" title="Iniciar o pausar">'+(TM.run||TM.cd?'⏸':'▶')+'</button><button id="tmNx" title="Siguiente fase">⏭</button><button id="tmRe" title="Reiniciar sesión">🔄</button></div>'+
    (f.t&&!fin?'<div class="tm-ins">📝 '+esc(f.t)+(ex?' <a href="#" id="tmEx" style="color:#ffe27a;font-weight:700">Ver ejercicio</a>':'')+'</div>':'')+
    '<div class="tm-bar"><i id="tmB"></i></div><div class="small" id="tmR" style="margin-top:6px;opacity:.85"></div></div>';
   if(ex) h+='<div class="card hidden" id="tmExBox"><h2>'+esc(ex.nom)+'</h2>'+mesaSVG(ex.d)+'<ol class="steps">'+ex.como.map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ol><div class="tip">💡 '+esc(ex.clave)+'</div></div>';
   h+='<div class="card"><div class="row between"><h2 style="margin:0">Fases · '+durTxt(totalMin(p))+'</h2><button class="btn btn-o btn-sm" id="tmEd">✏️ Editar</button></div><ul class="list fases" style="margin-top:6px">';
   p.f.forEach(function(x,i){ h+='<li data-i="'+i+'" class="'+(i===TM.i?'act ':'')+(TM.hechas[i]?'done':'')+'"><span class="num">'+(TM.hechas[i]?'✓':i+1)+'</span><span class="grow"><b>'+esc(x.n)+'</b>'+(x.t?'<br><span class="muted small">'+esc(x.t)+'</span>':'')+'</span><span class="dur">'+durTxt(x.m)+'</span></li>'; });
   h+='</ul><p class="muted small" style="margin:8px 0 0">Toca una fase para saltar a ella. Suena un aviso al cambiar de fase.</p></div>';
+  h+='<div class="card"><h2>🔊 Sonido</h2><p class="muted small" style="margin:0 0 8px">Cuenta 3-2-1 al iniciar cada fase, aviso 5 segundos antes y alarma fuerte al terminar. Sube el volumen del teléfono (en iPhone, quita el modo silencio).</p>'+
+   '<div class="row"><label class="grow" style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="tmVoz"'+(SND.voz?' checked':'')+' style="width:20px;height:20px"> Voz (dice los números y la fase)</label><button class="btn btn-o btn-sm" id="tmProb">▶ Probar</button></div></div>';
   h+='<div class="card"><h2>Reporte</h2><div class="field"><label>Notas (opcional)</label><input type="text" id="tmNota" placeholder="Ej: buen trabajo de pies, faltó revés" value="'+esc(TM.nota||'')+'"></div>'+
    '<button class="btn btn-wa full" id="tmWa">📋 Copiar reporte para WhatsApp</button></div>';
   box.innerHTML=h; tmPintarReloj();
-  document.getElementById('tmPP').onclick=function(){ if(fin){ tmStop(); } TM.run?tmPause():tmPlay(); };
+  document.getElementById('tmPP').onclick=function(){ if(fin){ tmStop(); } (TM.run||TM.cd)?tmPause():tmPlay(); };
   document.getElementById('tmNx').onclick=function(){ tmSig(); };
   document.getElementById('tmAnt').onclick=function(){ tmIr(TM.i-1); };
   document.getElementById('tmRe').onclick=function(){ if(confirm('¿Reiniciar la sesión desde el comienzo?')) tmStop(); };
   document.getElementById('tmEd').onclick=function(){ tmPause(); tmEditor(); };
   document.getElementById('tmNota').oninput=function(e){ TM.nota=e.target.value; };
+  document.getElementById('tmVoz').onchange=function(e){ SND.voz=e.target.checked; try{localStorage.setItem('tdm_snd',JSON.stringify(SND));}catch(x){} };
+  document.getElementById('tmProb').onclick=function(){ audio(); alarmaFase(); hablar('Prueba de sonido. Tres, dos, uno, ¡ya!'); };
   document.getElementById('tmWa').onclick=function(){ copiar(tmReporte()); };
   var le=document.getElementById('tmEx'); if(le) le.onclick=function(e){ e.preventDefault(); document.getElementById('tmExBox').classList.toggle('hidden'); };
   box.querySelectorAll('.fases li').forEach(function(li){ li.onclick=function(){ tmIr(+li.dataset.i); }; });
